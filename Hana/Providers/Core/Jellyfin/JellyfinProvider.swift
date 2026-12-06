@@ -166,7 +166,7 @@ actor JellyfinProvider: VideoProvider {
            let url = makeURL(path: "Videos/\(item.id)/stream", query: [
                "static": "true", "mediaSourceId": mediaSourceID, "deviceId": deviceID,
            ]) {
-            streams.append(StreamSource(url: url, kind: .progressive, quality: "Original", mimeType: "video/mp4", headers: headers))
+            streams.append(StreamSource(url: url, kind: .progressive, quality: "Direct Play", mimeType: "video/mp4", headers: headers))
         }
         // HLS transcode/remux fallback that AVPlayer can always play.
         // TODO(jellyfin): replace with POST /Items/{id}/PlaybackInfo + a proper
@@ -181,7 +181,7 @@ actor JellyfinProvider: VideoProvider {
                "segmentContainer": "mp4",
                "transcodingMaxAudioChannels": "2",
            ]) {
-            streams.append(StreamSource(url: url, kind: .hls, quality: "Auto (HLS)", mimeType: "application/vnd.apple.mpegurl", headers: headers, isDownloadable: false))
+            streams.append(StreamSource(url: url, kind: .hls, quality: "Transcode (HLS)", mimeType: "application/vnd.apple.mpegurl", headers: headers, isDownloadable: false))
         }
         return streams
     }

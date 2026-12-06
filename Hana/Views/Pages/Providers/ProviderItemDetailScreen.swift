@@ -12,6 +12,13 @@ struct ProviderItemDetailScreen: View {
         let markers: [Marker]
     }
 
+    private struct TrackChoice: Identifiable {
+        let id: String
+        let title: String
+        let option: AVMediaSelectionOption
+        let group: AVMediaSelectionGroup
+    }
+
     let ref: MediaItemRef
 
     @Environment(HanaServices.self) private var services
@@ -20,6 +27,10 @@ struct ProviderItemDetailScreen: View {
     @State private var player: AVPlayer?
     @State private var timeObserver: Any?
     @State private var selectedStreamID: String?
+    @State private var audioTracks: [TrackChoice] = []
+    @State private var subtitleTracks: [TrackChoice] = []
+    @State private var selectedAudioTrackID: String?
+    @State private var selectedSubtitleTrackID: String?
 
     private var registry: ProviderRegistry { services.providerRegistry }
 
@@ -63,13 +74,39 @@ struct ProviderItemDetailScreen: View {
                 }
 
                 if loaded.streams.count > 1 {
-                    Picker("Playback Resolution", selection: Binding(
+                    Picker("Playback Mode", selection: Binding(
                         get: { selectedStreamID ?? loaded.streams.first?.id ?? "" },
                         set: { selectedStreamID = $0 }
                     )) {
                         ForEach(loaded.streams) { stream in Text(stream.quality).tag(stream.id) }
                     }
                     .pickerStyle(.segmented)
+                }
+
+                if !audioTracks.isEmpty || !subtitleTracks.isEmpty {
+                    HStack {
+                        if !audioTracks.isEmpty {
+                            Menu {
+                                ForEach(audioTracks) { track in
+                                    Button(track.title) { selectAudio(track) }
+                                }
+                            } label: {
+                                Label(selectedAudioTitle, systemImage: "speaker.wave.2")
+                            }
+                        }
+
+                        if !subtitleTracks.isEmpty {
+                            Menu {
+                                Button("Off") { disableSubtitles() }
+                                ForEach(subtitleTracks) { track in
+                                    Button(track.title) { selectSubtitle(track) }
+                                }
+                            } label: {
+                                Label(selectedSubtitleTitle, systemImage: "captions.bubble")
+                            }
+                        }
+                    }
+                    .font(.caption)
                 }
 
                 if !loaded.markers.isEmpty {
@@ -181,6 +218,14 @@ struct ProviderItemDetailScreen: View {
         loaded.streams.first { $0.id == selectedStreamID } ?? loaded.streams.first
     }
 
+    private var selectedAudioTitle: String {
+        audioTracks.first { $0.id == selectedAudioTrackID }?.title ?? "Audio"
+    }
+
+    private var selectedSubtitleTitle: String {
+        subtitleTracks.first { $0.id == selectedSubtitleTrackID }?.title ?? "Subtitles"
+    }
+
     // MARK: Loading
 
     private func load() async {
@@ -202,10 +247,12 @@ struct ProviderItemDetailScreen: View {
     private func startPlayback(_ stream: StreamSource, loaded: Loaded, at seconds: TimeInterval) {
         stopPlayback()
         let asset = AVURLAsset(url: stream.url, options: ["AVURLAssetHTTPHeaderFieldsKey": stream.headers])
-        let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        let playerItem = AVPlayerItem(asset: asset)
+        let player = AVPlayer(playerItem: playerItem)
         if seconds > 1 {
             player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         }
+        loadTrackSelections(asset: asset, playerItem: playerItem)
         let ref = ref
         let registry = registry
         timeObserver = player.addPeriodicTimeObserver(
@@ -228,6 +275,67 @@ struct ProviderItemDetailScreen: View {
         } else if let stream = selectedStream(in: loaded) {
             startPlayback(stream, loaded: loaded, at: seconds)
         }
+    }
+
+    private func loadTrackSelections(asset: AVURLAsset, playerItem: AVPlayerItem) {
+        Task { @MainActor in
+            do {
+                let audioGroup = try await asset.loadMediaSelectionGroup(for: .audible)
+                let options = audioGroup.options.map { option in
+                    let id = "\(option.displayName)-\(option.extendedLanguageTag ?? "")"
+                    TrackChoice(
+                        id: id,
+                        title: option.displayName,
+                        option: option,
+                        group: audioGroup
+                    )
+                }
+                audioTracks = options
+                if let selected = playerItem.currentMediaSelection.selectedMediaOption(in: audioGroup) {
+                    selectedAudioTrackID = "\(selected.displayName)-\(selected.extendedLanguageTag ?? "")"
+                }
+            } catch {
+                audioTracks = []
+            }
+
+            do {
+                let subtitleGroup = try await asset.loadMediaSelectionGroup(for: .legible)
+                let options = subtitleGroup.options.map { option in
+                    let id = "\(option.displayName)-\(option.extendedLanguageTag ?? "")"
+                    TrackChoice(
+                        id: id,
+                        title: option.displayName,
+                        option: option,
+                        group: subtitleGroup
+                    )
+                }
+                subtitleTracks = options
+                if let selected = playerItem.currentMediaSelection.selectedMediaOption(in: subtitleGroup) {
+                    selectedSubtitleTrackID = "\(selected.displayName)-\(selected.extendedLanguageTag ?? "")"
+                } else {
+                    selectedSubtitleTrackID = nil
+                }
+            } catch {
+                subtitleTracks = []
+                selectedSubtitleTrackID = nil
+            }
+        }
+    }
+
+    private func selectAudio(_ track: TrackChoice) {
+        player?.currentItem?.select(track.option, in: track.group)
+        selectedAudioTrackID = track.id
+    }
+
+    private func selectSubtitle(_ track: TrackChoice) {
+        player?.currentItem?.select(track.option, in: track.group)
+        selectedSubtitleTrackID = track.id
+    }
+
+    private func disableSubtitles() {
+        guard let item = player?.currentItem, let track = subtitleTracks.first else { return }
+        item.select(nil, in: track.group)
+        selectedSubtitleTrackID = nil
     }
 
     private func stopPlayback() {

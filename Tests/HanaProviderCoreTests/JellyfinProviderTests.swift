@@ -78,6 +78,7 @@ struct JellyfinProviderTests {
         let streams = try await provider.streams(for: MediaItemRef(providerID: configuration.providerID, itemID: "a1b2c3d4e5f60718293a4b5c6d7e8f90"))
 
         #expect(streams.map(\.kind) == [.progressive, .hls])
+        #expect(streams.map(\.quality) == ["Direct Play", "Transcode (HLS)"])
         #expect(streams[0].url.path == "/jellyfin/Videos/a1b2c3d4e5f60718293a4b5c6d7e8f90/stream")
         #expect(streams[1].url.path.hasSuffix("/master.m3u8"))
         #expect(streams.allSatisfy { $0.headers["Authorization"]?.contains("key-123") == true })
