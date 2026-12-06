@@ -69,7 +69,7 @@ struct HomeScreen: View {
                                 title: item.title,
                                 coverURL: item.coverURL,
                                 videoCode: item.ref.itemID,
-                                duration: item.durationSeconds.map(Self.durationText),
+                                duration: item.durationSeconds.flatMap(Self.durationText),
                                 views: nil,
                                 uploadTime: nil,
                                 artist: item.subtitle,
