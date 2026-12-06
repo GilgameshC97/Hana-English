@@ -280,7 +280,10 @@ struct ProviderItemDetailScreen: View {
     private func loadTrackSelections(asset: AVURLAsset, playerItem: AVPlayerItem) {
         Task { @MainActor in
             do {
-                let audioGroup = try await asset.loadMediaSelectionGroup(for: .audible)
+                guard let audioGroup = try await asset.loadMediaSelectionGroup(for: .audible) else {
+                    audioTracks = []
+                    return
+                }
                 let options = audioGroup.options.map { option in
                     let id = "\(option.displayName)-\(option.extendedLanguageTag ?? "")"
                     TrackChoice(
@@ -299,7 +302,11 @@ struct ProviderItemDetailScreen: View {
             }
 
             do {
-                let subtitleGroup = try await asset.loadMediaSelectionGroup(for: .legible)
+                guard let subtitleGroup = try await asset.loadMediaSelectionGroup(for: .legible) else {
+                    subtitleTracks = []
+                    selectedSubtitleTrackID = nil
+                    return
+                }
                 let options = subtitleGroup.options.map { option in
                     let id = "\(option.displayName)-\(option.extendedLanguageTag ?? "")"
                     TrackChoice(
