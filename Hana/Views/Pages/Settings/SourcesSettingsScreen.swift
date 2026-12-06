@@ -66,7 +66,7 @@ struct SourcesSettingsScreen: View {
                     TextField("Title (optional)", text: $bookmarkTitle)
                     TextField("URL", text: $bookmarkURL)
                         .hanaTextInputAutocapitalizationNever()
-                        .keyboardType(.URL)
+                        .hanaURLKeyboard()
                     Button("Save to This Device") {
                         let normalizedURL = bookmarkURL.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard let url = URL(string: normalizedURL),
@@ -116,7 +116,7 @@ struct SourcesSettingsScreen: View {
                 Toggle("Auto-Delete Watched Downloads", isOn: .init(get: { UserDefaults.standard.bool(forKey: HanaSettingsKey.autoDeleteWatchedDownloads) }, set: { UserDefaults.standard.set($0, forKey: HanaSettingsKey.autoDeleteWatchedDownloads) }))
                 SecureField("Lock Settings PIN", text: $lockSettingsPIN)
                     .textContentType(.oneTimeCode)
-                    .keyboardType(.numberPad)
+                    .hanaNumberKeyboard()
                     .onChange(of: lockSettingsPIN) { _, value in
                         let digits = value.filter(\.isNumber)
                         lockSettingsPIN = String(digits.prefix(8))
@@ -159,7 +159,7 @@ private struct SourceEditorSheet: View {
                 TextField("Name", text: $source.name)
                 TextField("Base URL", text: $source.baseURL)
                     .hanaTextInputAutocapitalizationNever()
-                    .keyboardType(.URL)
+                    .hanaURLKeyboard()
                 Picker("Source Type", selection: $source.type) {
                     ForEach(HanaSourceType.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -254,7 +254,7 @@ private struct HentaiAtHomeSettingsView: View {
         TextField("Client ID", text: $clientID)
         TextField("Host", text: $host)
             .hanaTextInputAutocapitalizationNever()
-        TextField("Port", text: $port).keyboardType(.numberPad)
+        TextField("Port", text: $port).hanaNumberKeyboard()
         TextField("E-Hentai Username", text: $ehUsername)
         SecureField("ExHentai Login / Cookie", text: $exCookies)
         Button("Test H@H Connection") {
