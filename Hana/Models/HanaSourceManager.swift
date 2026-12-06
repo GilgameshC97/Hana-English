@@ -296,10 +296,12 @@ final class HanaSourceManager {
         }
 
         var seen = Set<String>()
-        let links = providerLinks.filter { result in
-            guard !ContentSafetyPolicy.isBlocked(result.title) else { return false }
+        var links: [HanaSourceSearchResult] = []
+        for result in providerLinks {
+            guard !ContentSafetyPolicy.isBlocked(result.title) else { continue }
             let key = result.title.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-            return seen.insert(key).inserted
+            guard seen.insert(key).inserted else { continue }
+            links.append(result)
         }
         return links
     }
