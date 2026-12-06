@@ -134,10 +134,10 @@ enum HanimeSearchOptionCatalog {
         HanimeSearchOption(title: "Hentai", value: "裏番"),
         HanimeSearchOption(title: "Short Anime", value: "泡麵番"),
         HanimeSearchOption(title: "Motion Anime", value: "Motion Anime"),
-        HanimeSearchOption(title: "3D 动画", value: "3DCG"),
+        HanimeSearchOption(title: "3D Animation", value: "3DCG"),
         HanimeSearchOption(title: "2.5D", value: "2.5D"),
-        HanimeSearchOption(title: "2D 动画", value: "2D動畫"),
-        HanimeSearchOption(title: "AI 生成", value: "AI-Generated"),
+        HanimeSearchOption(title: "2D Animation", value: "2D動畫"),
+        HanimeSearchOption(title: "AI Generated", value: "AI-Generated"),
         HanimeSearchOption(title: "MMD", value: "MMD"),
         HanimeSearchOption(title: "Cosplay", value: "Cosplay")
     ]

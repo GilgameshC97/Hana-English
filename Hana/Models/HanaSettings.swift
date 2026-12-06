@@ -44,6 +44,7 @@ enum HanaSettingsKey {
     static let thumbnailWifiOnly = "hana.settings.thumbnailWifiOnly"
     static let hideWatchedItems = "hana.settings.hideWatchedItems"
     static let autoDeleteWatchedDownloads = "hana.settings.autoDeleteWatchedDownloads"
+    static let ageConfirmed18Plus = "hana.settings.ageConfirmed18Plus"
 }
 
 enum HanaSiteBaseURL {

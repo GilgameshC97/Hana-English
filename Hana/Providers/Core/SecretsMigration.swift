@@ -5,9 +5,9 @@ import Foundation
 /// deletes the plaintext copies. Safe to run on every launch: it is a no-op
 /// once nothing is left to move.
 ///
-/// Site cookie headers (`Hana.SiteWebSession.*cookieHeader`) are *not* handled
-/// here; `HanaSessionCookieStore` already migrates those lazily into its own
-/// Keychain service.
+/// Site cookie headers (`Hana.SiteWebSession.*cookieHeader`) are handled
+/// lazily by `HanaSessionCookieStore`, which migrates eligible legacy values
+/// into Keychain once and removes the UserDefaults copies.
 nonisolated enum HanaSecretsMigration {
     static let completedKey = "hana.secrets.migratedToKeychain.v1"
 

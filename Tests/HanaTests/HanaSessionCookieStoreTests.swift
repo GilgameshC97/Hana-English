@@ -21,8 +21,8 @@ struct HanaSessionCookieStoreTests {
     #expect(context.defaults.string(forKey: HanaSessionCookieStore.fallbackKey(for: url)) == nil)
   }
 
-  @Test("falls back when Keychain cannot write")
-  func keychainWriteFailureUsesFallback() throws {
+  @Test("does not persist cookies in UserDefaults when Keychain cannot write")
+  func keychainWriteFailureReturnsNil() throws {
     let context = try TestContext()
     defer { context.cleanup() }
     let credentials = TestCredentialStore()
@@ -32,14 +32,12 @@ struct HanaSessionCookieStoreTests {
 
     store.saveCookieHeader("session=secret", for: url)
 
-    #expect(
-      context.defaults.string(forKey: HanaSessionCookieStore.fallbackKey(for: url))
-        == "session=secret")
-    #expect(store.cookieHeader(for: url) == "session=secret")
+    #expect(context.defaults.string(forKey: HanaSessionCookieStore.fallbackKey(for: url)) == nil)
+    #expect(store.cookieHeader(for: url) == nil)
   }
 
-  @Test("a failed Keychain update prefers the newer fallback")
-  func keychainUpdateFailurePrefersFallback() throws {
+  @Test("a failed Keychain update keeps the existing Keychain value")
+  func keychainUpdateFailureKeepsExistingValue() throws {
     let context = try TestContext()
     defer { context.cleanup() }
     let credentials = TestCredentialStore()
@@ -53,17 +51,17 @@ struct HanaSessionCookieStoreTests {
     store.saveCookieHeader("session=new", for: url)
 
     #expect(credentials.values[account] == Data("session=old".utf8))
-    #expect(context.defaults.string(forKey: fallbackKey) == "session=new")
-    #expect(store.cookieHeader(for: url) == "session=new")
+    #expect(context.defaults.string(forKey: fallbackKey) == nil)
+    #expect(store.cookieHeader(for: url) == "session=old")
 
     credentials.failWrites = false
-    #expect(store.cookieHeader(for: url) == "session=new")
-    #expect(credentials.values[account] == Data("session=new".utf8))
+    #expect(store.cookieHeader(for: url) == "session=old")
+    #expect(credentials.values[account] == Data("session=old".utf8))
     #expect(context.defaults.string(forKey: fallbackKey) == nil)
   }
 
-  @Test("uses and migrates the fallback when Keychain cannot read")
-  func keychainReadFailureUsesFallback() throws {
+  @Test("does not use or migrate an ineligible fallback when Keychain cannot read")
+  func keychainReadFailureIgnoresFallback() throws {
     let context = try TestContext()
     defer { context.cleanup() }
     let credentials = TestCredentialStore()
@@ -74,13 +72,13 @@ struct HanaSessionCookieStoreTests {
     let fallbackKey = HanaSessionCookieStore.fallbackKey(for: url)
     context.defaults.set("session=fallback", forKey: fallbackKey)
 
-    #expect(store.cookieHeader(for: url) == "session=fallback")
-    #expect(credentials.values[account] == Data("session=fallback".utf8))
+    #expect(store.cookieHeader(for: url) == nil)
+    #expect(credentials.values[account] == nil)
     #expect(context.defaults.string(forKey: fallbackKey) == nil)
   }
 
-  @Test("retries fallback migration after Keychain becomes writable")
-  func fallbackMigrationRetry() throws {
+  @Test("does not create a fallback after Keychain becomes writable")
+  func fallbackMigrationDoesNotPersistFallback() throws {
     let context = try TestContext()
     defer { context.cleanup() }
     let credentials = TestCredentialStore()
@@ -97,8 +95,8 @@ struct HanaSessionCookieStoreTests {
       defaults: context.defaults
     )
 
-    #expect(relaunchedStore.cookieHeader(for: url) == "session=secret")
-    #expect(credentials.values[account] == Data("session=secret".utf8))
+    #expect(relaunchedStore.cookieHeader(for: url) == nil)
+    #expect(credentials.values[account] == nil)
     #expect(context.defaults.string(forKey: fallbackKey) == nil)
   }
 
@@ -117,7 +115,7 @@ struct HanaSessionCookieStoreTests {
     #expect(context.defaults.string(forKey: HanaSessionCookieStore.legacyCookieHeaderKey) == nil)
   }
 
-  @Test("retains a legacy value when migration fails")
+  @Test("drops a legacy value when migration fails")
   func legacyMigrationFailure() throws {
     let context = try TestContext()
     defer { context.cleanup() }
@@ -127,14 +125,12 @@ struct HanaSessionCookieStoreTests {
     let url = try #require(URL(string: HanaSiteBaseURL.defaultValue))
     context.defaults.set("legacy=value", forKey: HanaSessionCookieStore.legacyCookieHeaderKey)
 
-    #expect(store.cookieHeader(for: url) == "legacy=value")
-    #expect(
-      context.defaults.string(forKey: HanaSessionCookieStore.legacyCookieHeaderKey)
-        == "legacy=value")
+    #expect(store.cookieHeader(for: url) == nil)
+    #expect(context.defaults.string(forKey: HanaSessionCookieStore.legacyCookieHeaderKey) == nil)
   }
 
-  @Test("replaces corrupt Keychain data with the fallback")
-  func corruptKeychainDataUsesFallback() throws {
+  @Test("drops corrupt Keychain data and fallback values")
+  func corruptKeychainDataIgnoresFallback() throws {
     let context = try TestContext()
     defer { context.cleanup() }
     let credentials = TestCredentialStore()
@@ -144,8 +140,8 @@ struct HanaSessionCookieStoreTests {
     credentials.values[account] = Data([0xFF])
     context.defaults.set("session=fallback", forKey: HanaSessionCookieStore.fallbackKey(for: url))
 
-    #expect(store.cookieHeader(for: url) == "session=fallback")
-    #expect(credentials.values[account] == Data("session=fallback".utf8))
+    #expect(store.cookieHeader(for: url) == nil)
+    #expect(credentials.values[account] == nil)
     #expect(context.defaults.string(forKey: HanaSessionCookieStore.fallbackKey(for: url)) == nil)
   }
 
@@ -278,8 +274,8 @@ struct HanaSessionCookieStoreTests {
     if keychainData == Data("session=secret".utf8) {
       #expect(context.defaults.string(forKey: fallbackKey) == nil)
     } else {
-      #expect(context.defaults.string(forKey: fallbackKey) == "session=secret")
-      #expect(store.cookieHeader(for: url) == "session=secret")
+      #expect(context.defaults.string(forKey: fallbackKey) == nil)
+      #expect(store.cookieHeader(for: url) == nil)
     }
   }
 
