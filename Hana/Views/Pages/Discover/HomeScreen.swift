@@ -57,7 +57,28 @@ struct HomeScreen: View {
     private func loadHome() async {
         state = .loading
         do {
-            state = .loaded(try await services.repository.homePage())
+            let sections = try await services.providerRegistry.home(for: .builtInHanime)
+            state = .loaded(HanimeHomePage(
+                banner: nil,
+                sections: sections.map { section in
+                    HanimeHomeSection(
+                        key: section.id,
+                        title: section.title,
+                        videos: section.items.map { item in
+                            HanimeInfo(
+                                title: item.title,
+                                coverURL: item.coverURL,
+                                videoCode: item.ref.itemID,
+                                duration: item.durationSeconds.map(Self.durationText),
+                                views: nil,
+                                uploadTime: nil,
+                                artist: item.subtitle,
+                                style: .normal
+                            )
+                        }
+                    )
+                }
+            ))
         } catch {
             if services.siteSession.handle(error) {
                 state = .failed("Cloudflare required")
@@ -65,5 +86,17 @@ struct HomeScreen: View {
                 state = .failed(error.localizedDescription)
             }
         }
+    }
+
+    private static func durationText(_ seconds: TimeInterval) -> String? {
+        guard seconds.isFinite, seconds >= 0 else { return nil }
+        let totalSeconds = Int(seconds.rounded())
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
+        let remainder = totalSeconds % 60
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, remainder)
+        }
+        return String(format: "%d:%02d", minutes, remainder)
     }
 }

@@ -79,13 +79,17 @@ These cover the core only. Open `Hana.xcodeproj` for the app, and run the
 
 ## Remaining TODOs
 
-- Jellyfin: use `POST /Items/{id}/PlaybackInfo` with a DeviceProfile to pick
-  direct play vs. transcode, plus subtitle and audio track selection. The
-  current version uses static mp4 with an HLS fallback.
-- Add the V2 SwiftData schema so Jellyfin items can be saved to history,
-  favorites, watch later, and downloads (downloads are still keyed by `videoCode`).
-- Move the main Hanime screens onto `HanimeProvider`/`ProviderRegistry`
-  (they still call `HanimeRepository` directly, which is now policy-filtered).
+- Jellyfin direct play/transcode selection and subtitle/audio track controls:
+  implemented in `JellyfinProvider`; verified by iOS workflow
+  `47684222586` for commit `5aee85aa71e7ba468e952d27ae862993ab20c15c`.
+- Add-additive SwiftData provider item keys: implemented with add-only
+  `itemKey`, `providerKind`, and `providerSourceID` fields plus launch
+  backfill for legacy Hanime rows; verified by iOS workflow
+  `47681905519`.
+- Move the main Hanime screens onto `HanimeProvider`/`ProviderRegistry`:
+  Home and Search are now provider-registry adapters for the built-in Hanime
+  provider, preserving the existing UI models; remaining surfaces should be
+  migrated incrementally.
 - Add `Tests/HanaProviderCoreTests` to the Xcode test target, or keep running them via SPM in CI.
 - Show Jellyfin libraries on Home (`ProviderRegistry.home`) and add a Jellyfin filter UI (`filters`).
 - Verify on device: Keychain migration from a real older install, Face ID

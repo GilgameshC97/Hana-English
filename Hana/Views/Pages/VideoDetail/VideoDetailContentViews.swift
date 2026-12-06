@@ -234,6 +234,7 @@ struct VideoArtistSection: View {
 
 struct VideoLibraryActionsView: View {
     @Environment(HanaServices.self) private var services
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
     let video: HanimeVideo
     @State private var isFavorite = false
     @State private var favoriteCount: Int?
@@ -362,6 +363,10 @@ struct VideoLibraryActionsView: View {
     }
 
     private func toggleFavorite() {
+        guard !privateMode else {
+            actionErrorMessage = "Account changes are disabled in Private Mode."
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             openLogin()
             return
@@ -392,6 +397,10 @@ struct VideoLibraryActionsView: View {
     }
 
     private func toggleWatchLater() {
+        guard !privateMode else {
+            actionErrorMessage = "Account changes are disabled in Private Mode."
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             openLogin()
             return
@@ -416,6 +425,10 @@ struct VideoLibraryActionsView: View {
     }
 
     private func presentPlaylistSheet() {
+        guard !privateMode else {
+            actionErrorMessage = "Account changes are disabled in Private Mode."
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             openLogin()
             return
@@ -428,6 +441,7 @@ struct VideoLibraryActionsView: View {
     }
 
     private func applyPlaylistChanges(_ desiredPlaylists: [HanimeVideoListState.Playlist]) {
+        guard !privateMode else { return }
         let changes = desiredPlaylists.compactMap { desiredPlaylist -> HanimeVideoListState.Playlist? in
             guard let currentPlaylist = playlists.first(where: { $0.code == desiredPlaylist.code }),
                   currentPlaylist.isSelected != desiredPlaylist.isSelected else {
@@ -464,6 +478,7 @@ struct VideoLibraryActionsView: View {
     }
 
     private func createPlaylist(title: String, description: String) {
+        guard !privateMode else { return }
         guard video.csrfToken != nil else {
             actionErrorMessage = "No list form found. Please refresh page."
             return
