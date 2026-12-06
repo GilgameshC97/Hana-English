@@ -286,7 +286,7 @@ struct ProviderItemDetailScreen: View {
                 }
                 let options = audioGroup.options.map { option in
                     let id = "\(option.displayName)-\(option.extendedLanguageTag ?? "")"
-                    TrackChoice(
+                    return TrackChoice(
                         id: id,
                         title: option.displayName,
                         option: option,
@@ -309,7 +309,7 @@ struct ProviderItemDetailScreen: View {
                 }
                 let options = subtitleGroup.options.map { option in
                     let id = "\(option.displayName)-\(option.extendedLanguageTag ?? "")"
-                    TrackChoice(
+                    return TrackChoice(
                         id: id,
                         title: option.displayName,
                         option: option,
