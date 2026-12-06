@@ -136,10 +136,10 @@ final class HanimeProvider: VideoProvider {
             })
         }
         var groups = [
-            group("genre", "Genre", .single, HanimeSearchCriteria.genres),
-            group("sort", "Sort", .single, HanimeSearchCriteria.sortOptions),
-            group("date", "Date", .single, HanimeSearchCriteria.dateOptions),
-            group("duration", "Duration", .single, HanimeSearchCriteria.durationOptions),
+            group("genre", "Genre", .single, HanimeSearchOptionCatalog.genres),
+            group("sort", "Sort", .single, HanimeSearchOptionCatalog.sortOptions),
+            group("date", "Date", .single, HanimeSearchOptionCatalog.dateOptions),
+            group("duration", "Duration", .single, HanimeSearchOptionCatalog.durationOptions),
         ]
         for section in HanimeSearchOptionCatalog.tagSections {
             groups.append(FilterGroup(
