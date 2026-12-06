@@ -280,11 +280,11 @@ final class HanaSourceManager {
         guard !ContentSafetyPolicy.isBlocked(query) else { return [] }
         async let providerResults = registry.unifiedSearch(SearchQuery(text: query), excluding: [.hanime])
         let providerSearch = await providerResults
-        let providerLinks = providerSearch.results.map { result in
+        let providerLinks: [HanaSourceSearchResult] = providerSearch.results.map { (result: ProviderSearchResult) -> HanaSourceSearchResult in
             let detailURL = !result.item.ref.providerID.kind.isPlayable
                 ? URL(string: result.item.ref.itemID)
                 : nil
-            HanaSourceSearchResult(
+            return HanaSourceSearchResult(
                 title: result.item.title,
                 sourceName: result.sourceName,
                 sourceID: result.item.ref.providerID.sourceID,
@@ -300,7 +300,8 @@ final class HanaSourceManager {
         for result in providerLinks {
             guard !ContentSafetyPolicy.isBlocked(result.title) else { continue }
             let key = result.title.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-            guard seen.insert(key).inserted else { continue }
+            guard !seen.contains(key) else { continue }
+            seen.insert(key)
             links.append(result)
         }
         return links

@@ -47,7 +47,7 @@ struct ProviderItemDetailScreen: View {
             }
         }
         .navigationTitle(loadedTitle)
-        .navigationBarTitleDisplayMode(.inline)
+        .hanaInlineNavigationTitleDisplayMode()
         .task(id: ref) { await load() }
         .onDisappear { stopPlayback() }
     }

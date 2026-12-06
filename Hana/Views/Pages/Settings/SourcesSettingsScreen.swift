@@ -48,7 +48,7 @@ struct SourcesSettingsScreen: View {
 
             Section("Lookup") {
                 TextField("Paste a video URL or ID", text: $lookupText)
-                    .textInputAutocapitalization(.never)
+                    .hanaTextInputAutocapitalizationNever()
                 Button("Resolve URL") {
                     Task { lookupResult = await manager.resolveLookup(lookupText) }
                 }
@@ -65,7 +65,7 @@ struct SourcesSettingsScreen: View {
                 Section("Add Link") {
                     TextField("Title (optional)", text: $bookmarkTitle)
                     TextField("URL", text: $bookmarkURL)
-                        .textInputAutocapitalization(.never)
+                        .hanaTextInputAutocapitalizationNever()
                         .keyboardType(.URL)
                     Button("Save to This Device") {
                         let normalizedURL = bookmarkURL.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -157,7 +157,8 @@ private struct SourceEditorSheet: View {
         NavigationStack {
             Form {
                 TextField("Name", text: $source.name)
-                TextField("Base URL", text: $source.baseURL).textInputAutocapitalization(.never)
+                TextField("Base URL", text: $source.baseURL)
+                    .hanaTextInputAutocapitalizationNever()
                     .keyboardType(.URL)
                 Picker("Source Type", selection: $source.type) {
                     ForEach(HanaSourceType.allCases) { Text($0.rawValue).tag($0) }
@@ -181,7 +182,7 @@ private struct SourceEditorSheet: View {
                             get: { source.username ?? "" },
                             set: { source.username = $0 }
                         ))
-                        .textInputAutocapitalization(.never)
+                        .hanaTextInputAutocapitalizationNever()
                         .autocorrectionDisabled()
                         if source.authMethod == .apiKey {
                             SecureField(manager.hasSecret(.apiKey, for: source.id) ? "API Key (saved)" : "API Key", text: $secretDraft)
@@ -251,7 +252,8 @@ private struct HentaiAtHomeSettingsView: View {
 
     var body: some View {
         TextField("Client ID", text: $clientID)
-        TextField("Host", text: $host).textInputAutocapitalization(.never)
+        TextField("Host", text: $host)
+            .hanaTextInputAutocapitalizationNever()
         TextField("Port", text: $port).keyboardType(.numberPad)
         TextField("E-Hentai Username", text: $ehUsername)
         SecureField("ExHentai Login / Cookie", text: $exCookies)
