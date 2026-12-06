@@ -22,6 +22,9 @@ nonisolated struct HKeyframeEntry: Codable, Hashable, Identifiable {
 @Model
 final class HKeyframeRecord {
     @Attribute(.unique) var videoCode: String
+    var itemKey: String?
+    var providerKind: String?
+    var providerSourceID: String?
     var title: String
     var groupTitle: String?
     var episode: Int
@@ -32,6 +35,9 @@ final class HKeyframeRecord {
 
     init(
         videoCode: String,
+        itemKey: String? = nil,
+        providerKind: String? = nil,
+        providerSourceID: String? = nil,
         title: String,
         groupTitle: String? = nil,
         episode: Int = 0,
@@ -41,6 +47,9 @@ final class HKeyframeRecord {
         updatedAt: Date = .now
     ) {
         self.videoCode = videoCode
+        self.itemKey = itemKey ?? MediaItemRef.legacyHanime(videoCode: videoCode).storageKey
+        self.providerKind = providerKind
+        self.providerSourceID = providerSourceID
         self.title = title
         self.groupTitle = groupTitle?.nilIfEmpty
         self.episode = episode
@@ -48,6 +57,11 @@ final class HKeyframeRecord {
         self.keyframesJSON = HKeyframeRecord.encode(keyframes)
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+    }
+
+    var mediaItemRef: MediaItemRef? {
+        guard let itemKey else { return .legacyHanime(videoCode: videoCode) }
+        return MediaItemRef(storageKey: itemKey)
     }
 
     var keyframes: [HKeyframeEntry] {

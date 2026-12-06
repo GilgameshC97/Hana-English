@@ -65,9 +65,8 @@ final class BiometricAuthService: ObservableObject {
                 }
             }
         } else {
-            // Biometrics not available on device (e.g. simulator) - allow access
-            self.isUnlocked = true
-            completion?(true)
+            self.isUnlocked = false
+            completion?(false)
         }
     }
 

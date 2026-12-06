@@ -104,9 +104,13 @@ final class HanaSessionCookieStore {
       do {
         if let data = try credentialStore.data(for: account),
            let header = String(data: data, encoding: .utf8), !header.isEmpty {
+          removeFallbackValues(for: baseURL)
           return header
         }
-      } catch {}
+      } catch {
+        removeFallbackValues(for: baseURL)
+      }
+      removeFallbackValues(for: baseURL)
       return nil
     }
 
@@ -119,11 +123,6 @@ final class HanaSessionCookieStore {
       }
     }
 
-    if let fallback = scopedFallbackCookieHeader(for: baseURL) {
-      migrateFallback(fallback, account: account, baseURL: baseURL)
-      return fallback
-    }
-
     do {
       if let data = try credentialStore.data(for: account) {
         if let header = String(data: data, encoding: .utf8), !header.isEmpty {
@@ -133,12 +132,25 @@ final class HanaSessionCookieStore {
         try? credentialStore.removeData(for: account)
       }
     } catch {
-      // Keychain read failures use the local fallback below.
+      removeFallbackValues(for: baseURL)
+      return nil
     }
 
-    guard let fallback = legacyFallbackCookieHeader(for: baseURL) else { return nil }
-    migrateFallback(fallback, account: account, baseURL: baseURL)
-    return fallback
+    let migratedFallback = scopedFallbackCookieHeader(for: baseURL)
+      ?? legacyFallbackCookieHeader(for: baseURL)
+    guard let migratedFallback else {
+      removeFallbackValues(for: baseURL)
+      return nil
+    }
+
+    do {
+      try credentialStore.set(Data(migratedFallback.utf8), for: account)
+      removeFallbackValues(for: baseURL)
+      return migratedFallback
+    } catch {
+      removeFallbackValues(for: baseURL)
+      return nil
+    }
   }
 
   func saveCookieHeader(_ header: String, for baseURL: URL, profileID: UUID? = nil) {
@@ -152,10 +164,7 @@ final class HanaSessionCookieStore {
       removeFallbackValues(for: baseURL)
       defaults.removeObject(forKey: Self.tombstoneKey(for: baseURL))
     } catch {
-      if profileID == nil {
-        defaults.set(header, forKey: Self.fallbackKey(for: baseURL))
-      }
-      removeLegacyFallbackValue(for: baseURL)
+      removeFallbackValues(for: baseURL)
       defaults.removeObject(forKey: Self.tombstoneKey(for: baseURL))
     }
   }

@@ -22,6 +22,7 @@ struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 #endif
     @AppStorage(HanaSettingsKey.biometricLockEnabled) private var isBiometricLockEnabled = false
+    @AppStorage(HanaSettingsKey.ageConfirmed18Plus) private var ageConfirmed18Plus = false
     @ObservedObject private var biometricAuth = BiometricAuthService.shared
     @AppStorage(HanaSettingsKey.appearanceMode) private var appearanceMode = HanaAppearanceMode.system.rawValue
 #if !os(macOS)
@@ -52,7 +53,11 @@ struct ContentView: View {
 
     var body: some View {
         let content = Group {
-            if isBiometricLockEnabled && !biometricAuth.isUnlocked {
+            if !ageConfirmed18Plus {
+                HanaAgeGateView {
+                    ageConfirmed18Plus = true
+                }
+            } else if isBiometricLockEnabled && !biometricAuth.isUnlocked {
                 BiometricLockOverlayView {
                     biometricAuth.authenticate()
                 }
@@ -285,6 +290,8 @@ struct ContentView: View {
             DownloadsScreen()
         case .settings:
             SettingsScreen()
+        case .providerItem(let ref):
+            ProviderItemDetailScreen(ref: ref)
         }
     }
 
@@ -463,6 +470,65 @@ private struct ProfileTabIcon: View {
         Image(systemName: "person.crop.circle.fill")
             .frame(width: side, height: side)
 #endif
+    }
+}
+
+struct HanaAgeGateView: View {
+    let onConfirm: () -> Void
+
+    @State private var showUnder18 = false
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color.pink.opacity(0.24), Color.black.opacity(0.82)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 20) {
+                Spacer()
+
+                Image(systemName: "18.circle.fill")
+                    .font(.system(size: 72, weight: .semibold))
+                    .foregroundStyle(.pink)
+
+                VStack(spacing: 8) {
+                    Text("Adult Content")
+                        .font(.title.bold())
+                    Text("You must be 18 or older to use Hana.")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                if showUnder18 {
+                    Text("Hana cannot be used until the age requirement is met.")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                }
+
+                VStack(spacing: 12) {
+                    Button("I am 18 or older") {
+                        onConfirm()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+
+                    Button("I am under 18") {
+                        showUnder18 = true
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                }
+
+                Spacer()
+            }
+            .padding(32)
+        }
     }
 }
 

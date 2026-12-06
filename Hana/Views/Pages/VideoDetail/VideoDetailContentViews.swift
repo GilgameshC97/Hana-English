@@ -91,6 +91,7 @@ struct VideoIntroductionPreview: View {
 struct VideoArtistSection: View {
     @Environment(HanaServices.self) private var services
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
     let video: HanimeVideo
     @State private var artist: HanimeArtist?
     @State private var isWorking = false
@@ -182,6 +183,10 @@ struct VideoArtistSection: View {
     }
 
     private func handleSubscribeTap() {
+        guard !privateMode else {
+            alertMessage = .error("Account changes are disabled in Private Mode.")
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             services.siteSession.requestLogin()
             return
@@ -234,6 +239,7 @@ struct VideoArtistSection: View {
 
 struct VideoLibraryActionsView: View {
     @Environment(HanaServices.self) private var services
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
     let video: HanimeVideo
     @State private var isFavorite = false
     @State private var favoriteCount: Int?
@@ -362,6 +368,10 @@ struct VideoLibraryActionsView: View {
     }
 
     private func toggleFavorite() {
+        guard !privateMode else {
+            actionErrorMessage = "Account changes are disabled in Private Mode."
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             openLogin()
             return
@@ -392,6 +402,10 @@ struct VideoLibraryActionsView: View {
     }
 
     private func toggleWatchLater() {
+        guard !privateMode else {
+            actionErrorMessage = "Account changes are disabled in Private Mode."
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             openLogin()
             return
@@ -416,6 +430,10 @@ struct VideoLibraryActionsView: View {
     }
 
     private func presentPlaylistSheet() {
+        guard !privateMode else {
+            actionErrorMessage = "Account changes are disabled in Private Mode."
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             openLogin()
             return
@@ -428,6 +446,7 @@ struct VideoLibraryActionsView: View {
     }
 
     private func applyPlaylistChanges(_ desiredPlaylists: [HanimeVideoListState.Playlist]) {
+        guard !privateMode else { return }
         let changes = desiredPlaylists.compactMap { desiredPlaylist -> HanimeVideoListState.Playlist? in
             guard let currentPlaylist = playlists.first(where: { $0.code == desiredPlaylist.code }),
                   currentPlaylist.isSelected != desiredPlaylist.isSelected else {
@@ -464,6 +483,7 @@ struct VideoLibraryActionsView: View {
     }
 
     private func createPlaylist(title: String, description: String) {
+        guard !privateMode else { return }
         guard video.csrfToken != nil else {
             actionErrorMessage = "No list form found. Please refresh page."
             return

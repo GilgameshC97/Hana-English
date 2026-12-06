@@ -10,6 +10,7 @@ struct VideoDetailScreen: View {
     @AppStorage(HanaSettingsKey.defaultVideoQuality) private var defaultVideoQuality = HanaVideoQualityPreference.defaultValue.rawValue
     @AppStorage(HanaSettingsKey.startDownloadsImmediately) private var startDownloadsImmediately = true
     @AppStorage(HanaSettingsKey.warnBeforeMobileDataDownload) private var warnBeforeMobileDataDownload = true
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
     let videoCode: String
     var isNavigationTop = true
     private let playbackLinkIDBinding: Binding<String>?
@@ -416,6 +417,7 @@ struct VideoDetailScreen: View {
     }
 
     private func enqueueDownload(video: HanimeVideo, link: ResolutionLink) {
+        guard !privateMode else { return }
         let record = DownloadQueueRecord(
             videoCode: video.videoCode,
             title: video.title,

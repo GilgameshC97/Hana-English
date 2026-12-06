@@ -7,6 +7,7 @@ struct SearchScreen: View {
     @Environment(HanaServices.self) private var services
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
     @Query(sort: \SearchHistoryRecord.createdAt, order: .reverse) private var searchHistory: [SearchHistoryRecord]
     @Query(sort: \AdvancedSearchHistoryRecord.createdAt, order: .reverse) private var advancedSearchHistory: [AdvancedSearchHistoryRecord]
     private let locksQueryEditing: Bool
@@ -33,7 +34,7 @@ struct SearchScreen: View {
         Group {
             switch state {
             case .idle:
-                SearchIdleView(histories: Array(advancedSearchHistory.prefix(12))) { history in
+                SearchIdleView(histories: privateMode ? [] : Array(advancedSearchHistory.prefix(12))) { history in
                     apply(history)
                 } onDelete: { offsets in
                     deleteHistories(at: offsets, from: Array(advancedSearchHistory.prefix(12)))
@@ -54,7 +55,19 @@ struct SearchScreen: View {
                             if !sourceResults.isEmpty {
                                 Section("From Enabled Sources") {
                                     ForEach(sourceResults) { result in
-                                        if let detailURL = result.detailURL {
+                                        if let itemRef = result.itemRef {
+                                            NavigationLink(value: HanaRoute.providerItem(itemRef)) {
+                                                HStack {
+                                                    VStack(alignment: .leading) {
+                                                        Text(result.title).lineLimit(2)
+                                                        Text([result.subtitle, result.sourceName].compactMap { $0 }.joined(separator: " · "))
+                                                            .font(.caption).foregroundStyle(.secondary)
+                                                    }
+                                                    Spacer()
+                                                    Image(systemName: "play.circle")
+                                                }.padding(8).background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                                            }.buttonStyle(.plain)
+                                        } else if let detailURL = result.detailURL {
                                             Link(destination: detailURL) {
                                                 HStack {
                                                     VStack(alignment: .leading) {
@@ -214,12 +227,44 @@ struct SearchScreen: View {
         defer { isLoadingMore = false }
 
         do {
-            let videos = try await services.repository.search(criteria: nextCriteria, page: page)
+            var providerFilters: [String: [String]] = [:]
+            if let genre = nextCriteria.genre { providerFilters["genre"] = [genre] }
+            if let sort = nextCriteria.sort { providerFilters["sort"] = [sort] }
+            if let date = nextCriteria.date { providerFilters["date"] = [date] }
+            if let duration = nextCriteria.duration { providerFilters["duration"] = [duration] }
+            if !nextCriteria.tags.isEmpty { providerFilters["tags"] = nextCriteria.tags }
+            if !nextCriteria.brands.isEmpty { providerFilters["brands"] = nextCriteria.brands }
+            let pageResult = try await services.providerRegistry.search(
+                SearchQuery(
+                    text: nextCriteria.query,
+                    filters: providerFilters,
+                    sort: nextCriteria.sort,
+                    page: page
+                ),
+                in: .builtInHanime
+            )
+            let videos = pageResult.items.map { item in
+                HanimeInfo(
+                    title: item.title,
+                    coverURL: item.coverURL,
+                    videoCode: item.ref.itemID,
+                    duration: item.durationSeconds.map { seconds in
+                        let totalSeconds = Int(seconds.rounded())
+                        let minutes = totalSeconds / 60
+                        let remainder = totalSeconds % 60
+                        return String(format: "%d:%02d", minutes, remainder)
+                    },
+                    views: nil,
+                    uploadTime: nil,
+                    artist: item.subtitle,
+                    style: item.durationSeconds == nil ? .compact : .normal
+                )
+            }
             if reset, !nextCriteria.query.isEmpty {
                 sourceResults = await sourceManager.globalSearch(query: nextCriteria.query)
             }
             currentPage = page
-            canLoadMore = !videos.isEmpty
+            canLoadMore = pageResult.hasMore
             saveSearch(nextCriteria)
             if reset {
                 state = .loaded(videos)
@@ -257,6 +302,7 @@ struct SearchScreen: View {
     }
 
     private func saveSearch(_ criteria: HanimeSearchCriteria) {
+        guard !privateMode else { return }
         let criteria = criteria.normalized()
         guard !criteria.isEmpty else { return }
         let query = criteria.summary

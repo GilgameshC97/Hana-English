@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(UIKit) && os(iOS)
+import UIKit
+#elseif canImport(AppKit) && os(macOS)
+import AppKit
+#endif
 
 @MainActor
 protocol HanaCloudflareChallengeResolving: AnyObject {
@@ -44,7 +49,18 @@ enum HanaNetworkError: LocalizedError {
 }
 
 final class HanaHTTPClient {
-    static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+    static var userAgent: String {
+#if canImport(UIKit) && os(iOS)
+        let version = UIDevice.current.systemVersion.replacingOccurrences(of: ".", with: "_")
+        let safariVersion = UIDevice.current.systemVersion.components(separatedBy: ".").first ?? "26"
+        return "Mozilla/5.0 (iPhone; CPU iPhone OS \(version) like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/\(safariVersion).0 Mobile/15E148 Safari/604.1"
+#elseif canImport(AppKit) && os(macOS)
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "Mozilla/5.0 (Macintosh; Intel Mac OS X \(version.majorVersion)_\(version.minorVersion)_\(version.patchVersion)) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/\(version.majorVersion).0 Safari/605.1.15"
+#else
+        return "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
+#endif
+    }
 
     let baseURL: URL
 

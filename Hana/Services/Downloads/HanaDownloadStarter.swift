@@ -9,6 +9,7 @@ enum HanaDownloadStarter {
         siteSession: SiteWebSession,
         modelContext: ModelContext
     ) async {
+        guard !UserDefaults.standard.bool(forKey: HanaSettingsKey.privateMode) else { return }
         guard !downloadClient.isDownloading(id: item.id) else { return }
         guard let mediaURL = URL(string: item.mediaURLString) else {
             item.status = "Download Failed"

@@ -384,7 +384,9 @@ private struct SiteProfileEditorSheet: View {
         NavigationStack {
             Form {
                 TextField("Display Name", text: $draft.displayName)
-                TextField("Base URL", text: $draft.baseURL).textInputAutocapitalization(.never).keyboardType(.URL)
+                TextField("Base URL", text: $draft.baseURL)
+                    .hanaTextInputAutocapitalizationNever()
+                    .hanaURLKeyboard()
                 Picker("Login Type", selection: $draft.loginType) {
                     ForEach(HanaLoginType.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -398,7 +400,9 @@ private struct SiteProfileEditorSheet: View {
 
                 if draft.loginType == .account {
                     Section("Account Credentials") {
-                        TextField("Email", text: $email).textInputAutocapitalization(.never).keyboardType(.emailAddress)
+                        TextField("Email", text: $email)
+                            .hanaTextInputAutocapitalizationNever()
+                            .hanaEmailKeyboard()
                         SecureField("Password", text: $password)
                     }
                 }
