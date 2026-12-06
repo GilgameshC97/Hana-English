@@ -7,6 +7,7 @@ struct VideoHKeyframeControls: View {
     @AppStorage(HanaSettingsKey.hKeyframesEnabled) private var hKeyframesEnabled = true
     @AppStorage(HanaSettingsKey.sharedHKeyframesEnabled) private var sharedEnabled = true
     @AppStorage(HanaSettingsKey.sharedHKeyframesPreferred) private var sharedPreferred = false
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
     @Query(sort: \HKeyframeRecord.updatedAt, order: .reverse) private var localRecords: [HKeyframeRecord]
     let video: HanimeVideo
     let player: AVPlayer?
@@ -126,6 +127,10 @@ struct VideoHKeyframeControls: View {
     }
 
     private func savePendingKeyframe(_ keyframe: HKeyframeEntry) {
+        guard !privateMode else {
+            pendingPositionMilliseconds = nil
+            return
+        }
         guard pendingPositionMilliseconds != nil else { return }
         let record = localRecord ?? HKeyframeRecord(
             videoCode: video.videoCode,

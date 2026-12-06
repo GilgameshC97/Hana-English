@@ -36,8 +36,12 @@ enum HanaProviderEnvironment {
             // Hanime-style mirrors stay link-only until they get their own
             // HanaServices stack (see docs/VideoProviderRefactor.md).
             return nil
-        case .genericLink, .feedLink, .hentaiAtHomeLink:
-            return nil
+        case .genericLink:
+            return LinkProvider(configuration: configuration)
+        case .feedLink:
+            return FeedProvider(configuration: configuration)
+        case .hentaiAtHomeLink:
+            return LinkProvider(configuration: configuration)
         }
     }
 

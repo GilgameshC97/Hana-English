@@ -138,7 +138,7 @@ final class ProviderRegistry {
 
     func provider(for configuration: ProviderSourceConfiguration) -> (any VideoProvider)? {
         if configuration.providerID == .builtInHanime { return builtInHanimeProvider }
-        guard configuration.kind.isPlayable else { return nil }
+        guard configuration.kind.isPlayable || configuration.kind == .genericLink || configuration.kind == .feedLink || configuration.kind == .hentaiAtHomeLink else { return nil }
         if let cached = providerCache[configuration.id], cached.configuration == configuration {
             return cached.provider
         }
@@ -169,7 +169,7 @@ final class ProviderRegistry {
         )
     }
 
-    /// Searches every enabled playable source except the given kinds
+    /// Searches every enabled searchable source except the given kinds
     /// concurrently. Results are de-duplicated by `MediaItemRef`.
     func unifiedSearch(
         _ query: SearchQuery,
@@ -178,7 +178,9 @@ final class ProviderRegistry {
         let (sanitized, blocked) = query.sanitized
         guard !blocked, !sanitized.text.isEmpty || !sanitized.filters.isEmpty else { return ([], []) }
 
-        let targets: [(name: String, provider: any VideoProvider)] = playableConfigurations
+        let targets: [(name: String, provider: any VideoProvider)] = configurations
+            .filter { $0.enabled }
+            .filter { $0.kind == .jellyfin || $0.kind == .genericLink || $0.kind == .feedLink || $0.kind == .hentaiAtHomeLink }
             .filter { !excludedKinds.contains($0.kind) }
             .compactMap { configuration in
                 provider(for: configuration).map { (configuration.name, $0) }
@@ -263,6 +265,7 @@ final class ProviderRegistry {
     }
 
     func reportPlayback(_ progress: PlaybackProgress) async {
+        guard !defaults.bool(forKey: "hana.settings.privateMode") else { return }
         guard let provider = provider(for: progress.ref.providerID),
               provider.capabilities.contains(.playbackReporting) else { return }
         try? await provider.reportPlayback(progress)

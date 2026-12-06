@@ -1489,19 +1489,28 @@ private struct LocalDataSettingsScreen: View {
     @State private var isExporterPresented = false
     @State private var isImporterPresented = false
     @State private var isProcessingBackup = false
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
 
     var body: some View {
         Form {
             Section("Backup & Restore") {
                 Button {
-                    prepareBackupExport()
+                    if privateMode {
+                        alertMessage = .error("Backup export is disabled in Private Mode.")
+                    } else {
+                        prepareBackupExport()
+                    }
                 } label: {
                     Label("Export Backup", systemImage: "square.and.arrow.up")
                 }
                 .disabled(isProcessingBackup)
 
                 Button {
-                    isImporterPresented = true
+                    if privateMode {
+                        alertMessage = .error("Backup restore is disabled in Private Mode.")
+                    } else {
+                        isImporterPresented = true
+                    }
                 } label: {
                     Label("Restore Backup", systemImage: "square.and.arrow.down")
                 }

@@ -8,6 +8,9 @@ struct SourcesSettingsScreen: View {
     @State private var testMessage = ""
     @State private var lockSettingsPIN = ""
     @State private var showingEditor = false
+    @State private var bookmarkTitle = ""
+    @State private var bookmarkURL = ""
+    @State private var deviceBookmarks = HanaDeviceBookmarkStore.load()
 
     var body: some View {
         Form {
@@ -56,6 +59,44 @@ struct SourcesSettingsScreen: View {
                     }
                     if let detailURL = lookupResult.detailURL {
                         Link("Open \(detailURL.host() ?? lookupResult.title)", destination: detailURL)
+                    }
+                }
+
+                Section("Add Link") {
+                    TextField("Title (optional)", text: $bookmarkTitle)
+                    TextField("URL", text: $bookmarkURL)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
+                    Button("Save to This Device") {
+                        let normalizedURL = bookmarkURL.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard let url = URL(string: normalizedURL),
+                              let scheme = url.scheme?.lowercased(),
+                              ["http", "https"].contains(scheme),
+                              url.host != nil else { return }
+                        HanaDeviceBookmarkStore.add(title: bookmarkTitle, url: url)
+                        deviceBookmarks = HanaDeviceBookmarkStore.load()
+                        bookmarkTitle = ""
+                        bookmarkURL = ""
+                    }
+                    .disabled(bookmarkURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    ForEach(deviceBookmarks) { bookmark in
+                        HStack {
+                            Link(destination: bookmark.url) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(bookmark.title).lineLimit(1)
+                                    Text(bookmark.url.absoluteString).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
+                            Spacer()
+                            Button(role: .destructive) {
+                                HanaDeviceBookmarkStore.delete(bookmark)
+                                deviceBookmarks = HanaDeviceBookmarkStore.load()
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .buttonStyle(.borderless)
+                        }
                     }
                 }
             }

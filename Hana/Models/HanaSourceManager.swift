@@ -117,6 +117,54 @@ struct HanaSource: Identifiable, Codable, Equatable {
     }
 }
 
+struct HanaDeviceBookmark: Identifiable, Codable, Equatable, Hashable {
+    let id: UUID
+    var title: String
+    var url: URL
+    var createdAt: Date
+
+    init(id: UUID = UUID(), title: String, url: URL, createdAt: Date = .now) {
+        self.id = id
+        self.title = title
+        self.url = url
+        self.createdAt = createdAt
+    }
+}
+
+enum HanaDeviceBookmarkStore {
+    static let storageKey = "hana.bookmarks.device.v1"
+
+    static func load(defaults: UserDefaults = .standard) -> [HanaDeviceBookmark] {
+        guard let data = defaults.data(forKey: storageKey),
+              let bookmarks = try? JSONDecoder().decode([HanaDeviceBookmark].self, from: data) else {
+            return []
+        }
+        return bookmarks.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    static func add(title: String, url: URL, defaults: UserDefaults = .standard) {
+        var bookmarks = load(defaults: defaults)
+        let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let bookmark = HanaDeviceBookmark(
+            title: normalizedTitle.isEmpty ? (url.host() ?? url.absoluteString) : normalizedTitle,
+            url: url
+        )
+        guard !bookmarks.contains(where: { $0.url == bookmark.url }) else { return }
+        bookmarks.insert(bookmark, at: 0)
+        save(bookmarks, defaults: defaults)
+    }
+
+    static func delete(_ bookmark: HanaDeviceBookmark, defaults: UserDefaults = .standard) {
+        save(load(defaults: defaults).filter { $0.id != bookmark.id }, defaults: defaults)
+    }
+
+    private static func save(_ bookmarks: [HanaDeviceBookmark], defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(bookmarks) {
+            defaults.set(data, forKey: storageKey)
+        }
+    }
+}
+
 struct HanaSourceSearchResult: Identifiable, Hashable {
     let id = UUID()
     let title: String
@@ -141,6 +189,7 @@ struct HanaSourceSearchResult: Identifiable, Hashable {
         self.coverURL = coverURL
         self.subtitle = subtitle
     }
+
 }
 
 /// Facade kept for the existing Settings/Search UI. Storage and provider
@@ -229,28 +278,17 @@ final class HanaSourceManager {
     /// content policy.
     func globalSearch(query: String) async -> [HanaSourceSearchResult] {
         guard !ContentSafetyPolicy.isBlocked(query) else { return [] }
-        let configurations = registry.configurations.filter(\.enabled)
-        let linkSources = configurations
-            .filter { !$0.kind.isPlayable }
-            .map(HanaSource.init(configuration:))
-
         async let providerResults = registry.unifiedSearch(SearchQuery(text: query), excluding: [.hanime])
-        var linkResults: [HanaSourceSearchResult] = []
-        await withTaskGroup(of: [HanaSourceSearchResult].self) { group in
-            for source in linkSources {
-                group.addTask {
-                    await HanaSourceSearchAdapter.search(query: query, source: source)
-                }
-            }
-            for await sourceResults in group { linkResults.append(contentsOf: sourceResults) }
-        }
-
-        let playable = await providerResults.results.map { result in
+        let providerSearch = await providerResults
+        let providerLinks = providerSearch.results.map { result in
+            let detailURL = !result.item.ref.providerID.kind.isPlayable
+                ? URL(string: result.item.ref.itemID)
+                : nil
             HanaSourceSearchResult(
                 title: result.item.title,
                 sourceName: result.sourceName,
                 sourceID: result.item.ref.providerID.sourceID,
-                detailURL: nil,
+                detailURL: detailURL,
                 itemRef: result.item.ref,
                 coverURL: result.item.coverURL,
                 subtitle: result.item.subtitle
@@ -258,12 +296,12 @@ final class HanaSourceManager {
         }
 
         var seen = Set<String>()
-        let links = linkResults.filter { result in
+        let links = providerLinks.filter { result in
             guard !ContentSafetyPolicy.isBlocked(result.title) else { return false }
             let key = result.title.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
             return seen.insert(key).inserted
         }
-        return playable + links
+        return links
     }
 
     static func profileName(for profileID: UUID?) -> String? {

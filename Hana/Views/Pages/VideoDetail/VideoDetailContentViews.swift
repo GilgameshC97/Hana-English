@@ -91,6 +91,7 @@ struct VideoIntroductionPreview: View {
 struct VideoArtistSection: View {
     @Environment(HanaServices.self) private var services
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(HanaSettingsKey.privateMode) private var privateMode = false
     let video: HanimeVideo
     @State private var artist: HanimeArtist?
     @State private var isWorking = false
@@ -182,6 +183,10 @@ struct VideoArtistSection: View {
     }
 
     private func handleSubscribeTap() {
+        guard !privateMode else {
+            alertMessage = .error("Account changes are disabled in Private Mode.")
+            return
+        }
         guard services.siteSession.isLoggedIn else {
             services.siteSession.requestLogin()
             return
