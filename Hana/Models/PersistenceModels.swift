@@ -4,6 +4,9 @@ import SwiftData
 @Model
 final class WatchHistoryRecord {
     @Attribute(.unique) var videoCode: String
+    var itemKey: String?
+    var providerKind: String?
+    var providerSourceID: String?
     var title: String
     var coverURLString: String?
     var releaseDate: Date?
@@ -14,6 +17,9 @@ final class WatchHistoryRecord {
 
     init(
         videoCode: String,
+        itemKey: String? = nil,
+        providerKind: String? = nil,
+        providerSourceID: String? = nil,
         title: String,
         coverURLString: String? = nil,
         releaseDate: Date? = nil,
@@ -23,6 +29,9 @@ final class WatchHistoryRecord {
         watchedAt: Date? = nil
     ) {
         self.videoCode = videoCode
+        self.itemKey = itemKey ?? MediaItemRef.legacyHanime(videoCode: videoCode).storageKey
+        self.providerKind = providerKind
+        self.providerSourceID = providerSourceID
         self.title = title
         self.coverURLString = coverURLString
         self.releaseDate = releaseDate
@@ -34,6 +43,11 @@ final class WatchHistoryRecord {
 }
 
 extension WatchHistoryRecord {
+    var mediaItemRef: MediaItemRef? {
+        guard let itemKey else { return .legacyHanime(videoCode: videoCode) }
+        return MediaItemRef(storageKey: itemKey)
+    }
+
     static let historyEntryRatio = 0.10
     static let watchedRatio = 0.80
 
@@ -85,40 +99,72 @@ final class AdvancedSearchHistoryRecord {
 @Model
 final class FavoriteVideoRecord {
     @Attribute(.unique) var videoCode: String
+    var itemKey: String?
+    var providerKind: String?
+    var providerSourceID: String?
     var title: String
     var coverURLString: String?
     var createdAt: Date
 
     init(
         videoCode: String,
+        itemKey: String? = nil,
+        providerKind: String? = nil,
+        providerSourceID: String? = nil,
         title: String,
         coverURLString: String? = nil,
         createdAt: Date = .now
     ) {
         self.videoCode = videoCode
+        self.itemKey = itemKey ?? MediaItemRef.legacyHanime(videoCode: videoCode).storageKey
+        self.providerKind = providerKind
+        self.providerSourceID = providerSourceID
         self.title = title
         self.coverURLString = coverURLString
         self.createdAt = createdAt
     }
 }
 
+extension FavoriteVideoRecord {
+    var mediaItemRef: MediaItemRef? {
+        guard let itemKey else { return .legacyHanime(videoCode: videoCode) }
+        return MediaItemRef(storageKey: itemKey)
+    }
+}
+
 @Model
 final class WatchLaterRecord {
     @Attribute(.unique) var videoCode: String
+    var itemKey: String?
+    var providerKind: String?
+    var providerSourceID: String?
     var title: String
     var coverURLString: String?
     var createdAt: Date
 
     init(
         videoCode: String,
+        itemKey: String? = nil,
+        providerKind: String? = nil,
+        providerSourceID: String? = nil,
         title: String,
         coverURLString: String? = nil,
         createdAt: Date = .now
     ) {
         self.videoCode = videoCode
+        self.itemKey = itemKey ?? MediaItemRef.legacyHanime(videoCode: videoCode).storageKey
+        self.providerKind = providerKind
+        self.providerSourceID = providerSourceID
         self.title = title
         self.coverURLString = coverURLString
         self.createdAt = createdAt
+    }
+}
+
+extension WatchLaterRecord {
+    var mediaItemRef: MediaItemRef? {
+        guard let itemKey else { return .legacyHanime(videoCode: videoCode) }
+        return MediaItemRef(storageKey: itemKey)
     }
 }
 
@@ -153,6 +199,9 @@ final class PlaylistItemRecord {
     @Attribute(.unique) var id: String
     var playlistID: String
     var videoCode: String
+    var itemKey: String?
+    var providerKind: String?
+    var providerSourceID: String?
     var title: String
     var coverURLString: String?
     var createdAt: Date
@@ -160,16 +209,30 @@ final class PlaylistItemRecord {
     init(
         playlistID: String,
         videoCode: String,
+        itemKey: String? = nil,
+        providerKind: String? = nil,
+        providerSourceID: String? = nil,
         title: String,
         coverURLString: String? = nil,
         createdAt: Date = .now
     ) {
         self.playlistID = playlistID
         self.videoCode = videoCode
+        let resolvedItemKey = itemKey ?? MediaItemRef.legacyHanime(videoCode: videoCode).storageKey
+        self.itemKey = resolvedItemKey
+        self.providerKind = providerKind
+        self.providerSourceID = providerSourceID
         self.title = title
         self.coverURLString = coverURLString
         self.createdAt = createdAt
-        self.id = "\(playlistID)-\(videoCode)"
+        self.id = "\(playlistID)-\(resolvedItemKey)"
+    }
+}
+
+extension PlaylistItemRecord {
+    var mediaItemRef: MediaItemRef? {
+        guard let itemKey else { return .legacyHanime(videoCode: videoCode) }
+        return MediaItemRef(storageKey: itemKey)
     }
 }
 
@@ -177,6 +240,9 @@ final class PlaylistItemRecord {
 final class DownloadQueueRecord {
     @Attribute(.unique) var id: String
     var videoCode: String
+    var itemKey: String?
+    var providerKind: String?
+    var providerSourceID: String?
     var title: String
     var coverURLString: String?
     var quality: String
@@ -199,6 +265,9 @@ final class DownloadQueueRecord {
 
     init(
         videoCode: String,
+        itemKey: String? = nil,
+        providerKind: String? = nil,
+        providerSourceID: String? = nil,
         title: String,
         coverURLString: String?,
         quality: String,
@@ -207,6 +276,10 @@ final class DownloadQueueRecord {
         status: String = "Queued"
     ) {
         self.videoCode = videoCode
+        let resolvedItemKey = itemKey ?? MediaItemRef.legacyHanime(videoCode: videoCode).storageKey
+        self.itemKey = resolvedItemKey
+        self.providerKind = providerKind
+        self.providerSourceID = providerSourceID
         self.title = title
         self.coverURLString = coverURLString
         self.quality = quality
@@ -226,7 +299,14 @@ final class DownloadQueueRecord {
         self.downloadedByteCount = nil
         self.expectedByteCount = nil
         self.completionNotificationSentAt = nil
-        self.id = "\(videoCode)-\(quality)-\(mediaURLString)"
+        self.id = "\(resolvedItemKey)-\(quality)-\(mediaURLString)"
+    }
+}
+
+extension DownloadQueueRecord {
+    var mediaItemRef: MediaItemRef? {
+        guard let itemKey else { return .legacyHanime(videoCode: videoCode) }
+        return MediaItemRef(storageKey: itemKey)
     }
 }
 

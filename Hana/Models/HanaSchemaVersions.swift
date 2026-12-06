@@ -1,37 +1,16 @@
 import Foundation
 import SwiftData
 
-// SwiftData versioning for the provider refactor.
+// SwiftData provider-key support.
 //
-// Status: V1 describes the store exactly as it ships today. It is NOT yet
-// passed to the ModelContainer in HanaApp.swift, so behavior is unchanged.
+// V2 keeps the existing Hanime `videoCode` identity for compatibility while
+// adding `itemKey`, `providerKind`, and `providerSourceID` to records that
+// represent media items. New provider records may therefore use the
+// `MediaItemRef.storageKey` format while existing Hanime rows remain stable.
 //
-// Why no V2 migration is needed for existing rows:
-// `MediaItemRef.storageKey` is the bare `videoCode` for the built-in Hanime
-// provider (fixed ID `ProviderID.builtInHanime`). Every existing
-// `videoCode` value is already a valid storage key, so current rows need no
-// rewrite.
-//
-// When Jellyfin items should appear in history/favorites/watch later:
-//   1. Add `HanaSchemaV2` whose record types store `itemKey: String`
-//      (= MediaItemRef.storageKey, `@Attribute(.unique)`), plus optional
-//      `providerKind: String?` and `title`/`coverURL` snapshots so rows render
-//      without a network call.
-//   2. Use a *lightweight* stage, renaming with
-//      `@Attribute(originalName: "videoCode") var itemKey: String`, so the
-//      values carry over unchanged. Lightweight stages are needed because the
-//      store syncs through CloudKit (`cloudKitDatabase: .automatic`): CloudKit
-//      schemas are add-only, so custom stages that delete or retype
-//      attributes would break sync for older installs.
-//   3. Keep `videoCode` as a computed property
-//      (`MediaItemRef(storageKey: itemKey)?.itemID`) so existing Hanime screens
-//      compile unchanged.
-//   4. Pass `migrationPlan: HanaMigrationPlan.self` to `ModelContainer`.
-//   5. PlaylistItemRecord / DownloadQueueRecord build ids from `videoCode`;
-//      keep the same format with `itemKey` substituted.
-//   6. Test on a device with real iCloud data before release; CloudKit
-//      schema changes must also be deployed to production in the CloudKit
-//      console.
+// The launch backfill below is intentionally add-only: it fills provider fields
+// for existing rows and does not rename or delete attributes. That keeps the
+// migration CloudKit-safe for `.automatic` stores.
 
 nonisolated enum HanaSchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
@@ -58,4 +37,65 @@ nonisolated enum HanaMigrationPlan: SchemaMigrationPlan {
     // Add `.lightweight(fromVersion: HanaSchemaV1.self, toVersion: HanaSchemaV2.self)`
     // here together with HanaSchemaV2.
     static var stages: [MigrationStage] { [] }
+}
+
+@MainActor
+enum HanaSchemaV2Migration {
+    static func backfillProviderKeys(context: ModelContext) {
+        backfillWatchHistory(context)
+        backfillFavorites(context)
+        backfillWatchLater(context)
+        backfillPlaylistItems(context)
+        backfillDownloads(context)
+        backfillKeyframes(context)
+        try? context.save()
+    }
+
+    private static func backfillWatchHistory(_ context: ModelContext) {
+        guard let records = try? context.fetch(FetchDescriptor<WatchHistoryRecord>()) else { return }
+        for record in records where record.itemKey == nil {
+            record.itemKey = MediaItemRef.legacyHanime(videoCode: record.videoCode).storageKey
+            record.providerKind = ProviderKind.hanime.rawValue
+        }
+    }
+
+    private static func backfillFavorites(_ context: ModelContext) {
+        guard let records = try? context.fetch(FetchDescriptor<FavoriteVideoRecord>()) else { return }
+        for record in records where record.itemKey == nil {
+            record.itemKey = MediaItemRef.legacyHanime(videoCode: record.videoCode).storageKey
+            record.providerKind = ProviderKind.hanime.rawValue
+        }
+    }
+
+    private static func backfillWatchLater(_ context: ModelContext) {
+        guard let records = try? context.fetch(FetchDescriptor<WatchLaterRecord>()) else { return }
+        for record in records where record.itemKey == nil {
+            record.itemKey = MediaItemRef.legacyHanime(videoCode: record.videoCode).storageKey
+            record.providerKind = ProviderKind.hanime.rawValue
+        }
+    }
+
+    private static func backfillPlaylistItems(_ context: ModelContext) {
+        guard let records = try? context.fetch(FetchDescriptor<PlaylistItemRecord>()) else { return }
+        for record in records where record.itemKey == nil {
+            record.itemKey = MediaItemRef.legacyHanime(videoCode: record.videoCode).storageKey
+            record.providerKind = ProviderKind.hanime.rawValue
+        }
+    }
+
+    private static func backfillDownloads(_ context: ModelContext) {
+        guard let records = try? context.fetch(FetchDescriptor<DownloadQueueRecord>()) else { return }
+        for record in records where record.itemKey == nil {
+            record.itemKey = MediaItemRef.legacyHanime(videoCode: record.videoCode).storageKey
+            record.providerKind = ProviderKind.hanime.rawValue
+        }
+    }
+
+    private static func backfillKeyframes(_ context: ModelContext) {
+        guard let records = try? context.fetch(FetchDescriptor<HKeyframeRecord>()) else { return }
+        for record in records where record.itemKey == nil {
+            record.itemKey = MediaItemRef.legacyHanime(videoCode: record.videoCode).storageKey
+            record.providerKind = ProviderKind.hanime.rawValue
+        }
+    }
 }
